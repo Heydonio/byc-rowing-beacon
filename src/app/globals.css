@@ -1,0 +1,153 @@
+@import "tailwindcss";
+
+/* Marine chartplotter palette: pure black (OLED pixels off), high-contrast signal colours. */
+@theme {
+  --color-sea-green: #22e06b;
+  --color-sea-amber: #ffb000;
+  --color-sea-red: #ff3b30;
+  --color-panel: #0d0d0d;
+  --color-line: #2a2a2a;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: #000;
+  color: #fff;
+}
+
+body {
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+button,
+select,
+a {
+  touch-action: manipulation;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Big dropdowns that work through a wet pouch. */
+.big-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 18px center;
+  padding-right: 60px;
+}
+
+/* OVERDUE: bright pulsing red. */
+@keyframes byc-pulse {
+  0%,
+  100% {
+    background-color: #2a0000;
+    box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.75);
+  }
+  50% {
+    background-color: #5c0000;
+    box-shadow: 0 0 0 8px rgba(255, 59, 48, 0);
+  }
+}
+.byc-alert {
+  animation: byc-pulse 1.2s ease-in-out infinite;
+}
+
+/* ---------- Leaflet map ---------- */
+.leaflet-container {
+  background: #0a0f14;
+  font: inherit;
+}
+.byc-night .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.8) contrast(0.95) saturate(0.6);
+}
+.leaflet-control-attribution {
+  background: rgba(0, 0, 0, 0.6) !important;
+  color: #aaa !important;
+}
+.leaflet-control-attribution a {
+  color: #ddd !important;
+}
+
+.byc-pin-wrap {
+  background: none;
+  border: 0;
+}
+.byc-pin {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: #000;
+  border: 3px solid var(--pin);
+  color: var(--pin);
+}
+.byc-pin--ok {
+  --pin: #22e06b;
+}
+.byc-pin--warn {
+  --pin: #ffb000;
+}
+.byc-pin--alert {
+  --pin: #ff3b30;
+  animation: byc-pin-pulse 1s ease-in-out infinite;
+}
+@keyframes byc-pin-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.9);
+  }
+  50% {
+    box-shadow: 0 0 0 12px rgba(255, 59, 48, 0);
+  }
+}
+.byc-pin.is-selected {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.byc-pin__arrow {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+.byc-pin__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: currentColor;
+}
+.byc-pin__label {
+  position: absolute;
+  left: 32px;
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.8);
+  border: 1px solid var(--pin);
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
