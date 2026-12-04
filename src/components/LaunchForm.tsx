@@ -9,12 +9,14 @@ import {
   CREW_OPTIONS,
   DEFAULT_DURATION_MINUTES,
   DURATION_OPTIONS,
+  launchChecksFor,
 } from "@/config/clubData";
 import { enqueue, flushOutbox, pendingCount } from "@/lib/outbox";
 import type { Store } from "@/lib/store";
 import { fmtClock } from "@/lib/time";
 import type { Session } from "@/lib/types";
 import { uuid } from "@/lib/uuid";
+import Checklist, { toggleIn } from "./Checklist";
 import WeatherBanner from "./WeatherBanner";
 
 const LAST_COX_KEY = "byc.lastCox";
@@ -48,6 +50,8 @@ export default function LaunchForm({
   const [minutes, setMinutes] = useState(DEFAULT_DURATION_MINUTES);
   const [onWater, setOnWater] = useState<Session[]>([]);
   const [pending, setPending] = useState(pendingCount);
+  const [step, setStep] = useState<"form" | "checks">("form");
+  const [ticked, setTicked] = useState<Set<string>>(() => new Set());
 
   // Finish sending anything left over from the last outing, and see which boats are already out.
   useEffect(() => {
@@ -75,8 +79,18 @@ export default function LaunchForm({
   const missing = [!boat && "boat", !cox && "cox", crew == null && "crew"].filter(Boolean) as string[];
   const ready = missing.length === 0;
 
+  const checks = launchChecksFor(boat);
+  const checksLeft = checks.filter((c) => !ticked.has(c)).length;
+
+  const openChecks = () => {
+    if (!ready) return;
+    setTicked(new Set());
+    setStep("checks");
+    window.scrollTo(0, 0);
+  };
+
   const launch = () => {
-    if (!ready || crew == null) return;
+    if (!ready || crew == null || checksLeft > 0) return;
     const now = Date.now();
     const session: Session = {
       id: uuid(),
@@ -95,6 +109,10 @@ export default function LaunchForm({
       last_heading: null,
       last_battery_pct: null,
       last_ping_at: null,
+      launch_checks: checks,
+      ashore_checks: null,
+      problems: null,
+      ashore_checks_at: null,
     };
     try {
       localStorage.setItem(LAST_COX_KEY, cox);
@@ -105,6 +123,39 @@ export default function LaunchForm({
     void flushOutbox(store);
     onLaunch(session);
   };
+
+  if (step === "checks") {
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 px-4 pb-10 pt-[max(1rem,env(safe-area-inset-top))]">
+        <header className="pt-2">
+          <h1 className="text-3xl font-black">Pre-launch checks</h1>
+          <p className="text-lg text-neutral-400">
+            {boat} · {cox} · {crew} aboard
+          </p>
+        </header>
+        <p className={`text-xl font-bold ${checksLeft ? "text-sea-amber" : "text-sea-green"}`}>
+          {checksLeft ? `${checksLeft} of ${checks.length} still to tick` : "All checks done"}
+        </p>
+        <Checklist items={checks} checked={ticked} onToggle={(i) => setTicked((s) => toggleIn(s, i))} />
+        <button
+          type="button"
+          onClick={launch}
+          disabled={checksLeft > 0}
+          className="mt-2 min-h-[104px] w-full rounded-2xl bg-sea-green text-3xl font-black leading-tight tracking-tight text-black disabled:bg-neutral-800 disabled:text-neutral-500"
+        >
+          LAUNCH — START TRACKING
+        </button>
+        {checksLeft > 0 && <p className="-mt-2 text-center text-lg text-neutral-400">Tick every item to launch</p>}
+        <button
+          type="button"
+          onClick={() => setStep("form")}
+          className="min-h-[64px] w-full rounded-2xl border-2 border-neutral-600 text-xl font-bold"
+        >
+          Back
+        </button>
+      </main>
+    );
+  }
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-xl flex-col gap-5 px-4 pb-10 pt-[max(1rem,env(safe-area-inset-top))]">
@@ -190,13 +241,15 @@ export default function LaunchForm({
 
       <button
         type="button"
-        onClick={launch}
+        onClick={openChecks}
         disabled={!ready}
         className="mt-2 min-h-[104px] w-full rounded-2xl bg-sea-green text-4xl font-black tracking-tight text-black shadow-[0_0_0_4px_#000,0_0_0_6px_#22e06b] disabled:bg-neutral-800 disabled:text-neutral-500 disabled:shadow-none"
       >
         LAUNCH BOAT
       </button>
-      {!ready && <p className="-mt-2 text-center text-lg text-neutral-400">Choose {missing.join(", ")} to launch</p>}
+      <p className="-mt-2 text-center text-lg text-neutral-400">
+        {ready ? "Next: quick safety checklist" : `Choose ${missing.join(", ")} to launch`}
+      </p>
 
       {pending > 0 && (
         <p className="rounded-xl border border-sea-amber p-3 text-base text-sea-amber">

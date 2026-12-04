@@ -20,6 +20,13 @@ export interface EndRequest {
   endedAt: string;
 }
 
+export interface AshoreChecks {
+  id: string;
+  ashore_checks: string[];
+  problems: string[];
+  ashore_checks_at: string;
+}
+
 export class StoreError extends Error {
   /** true when retrying will not help (e.g. the database refused the write). */
   readonly permanent: boolean;
@@ -35,6 +42,7 @@ export interface Store {
   upsertSession(session: Session): Promise<void>;
   endSession(req: EndRequest): Promise<void>;
   insertPings(pings: Ping[]): Promise<void>;
+  saveAshoreChecks(checks: AshoreChecks): Promise<void>;
   getSession(id: string): Promise<Session | null>;
   listActiveSessions(): Promise<Session[]>;
   listEndedSince(sinceIso: string): Promise<Session[]>;
@@ -106,6 +114,16 @@ class SupabaseStore implements Store {
       await this.sb
         .from("gps_pings")
         .upsert(pings, { onConflict: "id", ignoreDuplicates: true })
+        .abortSignal(timeout()),
+    );
+  }
+
+  async saveAshoreChecks({ id, ashore_checks, problems, ashore_checks_at }: AshoreChecks) {
+    unwrap(
+      await this.sb
+        .from("sessions")
+        .update({ ashore_checks, problems, ashore_checks_at })
+        .eq("id", id)
         .abortSignal(timeout()),
     );
   }
@@ -255,6 +273,16 @@ class LocalStore implements Store {
       }
     }
     this.write(K_SESSIONS, sessions);
+    this.changed();
+  }
+
+  async saveAshoreChecks({ id, ashore_checks, problems, ashore_checks_at }: AshoreChecks) {
+    this.ensureOnline();
+    const rows = this.read<Session>(K_SESSIONS);
+    const row = rows.find((r) => r.id === id);
+    if (!row) return;
+    Object.assign(row, { ashore_checks, problems, ashore_checks_at });
+    this.write(K_SESSIONS, rows);
     this.changed();
   }
 

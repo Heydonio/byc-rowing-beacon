@@ -30,6 +30,12 @@ create table if not exists public.sessions (
   created_at         timestamptz not null default now()
 );
 
+-- Checklists (added later: these lines upgrade a database made with an earlier version of this file)
+alter table public.sessions add column if not exists launch_checks    text[];       -- pre-launch items ticked
+alter table public.sessions add column if not exists ashore_checks    text[];       -- end-of-session items ticked
+alter table public.sessions add column if not exists problems         text[];       -- problems reported on landing
+alter table public.sessions add column if not exists ashore_checks_at timestamptz;
+
 -- 2. GPS heartbeats -------------------------------------------------------
 create table if not exists public.gps_pings (
   id           uuid primary key default gen_random_uuid(),  -- set by the phone so retries never duplicate

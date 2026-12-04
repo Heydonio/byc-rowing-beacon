@@ -103,6 +103,7 @@ export default function ShoreApp() {
 
   const boats = useMemo(() => sortBoats(sessions.map((s) => viewBoat(s, now))), [sessions, now]);
   const alerts = boats.filter((b) => b.tone === "alert").length;
+  const reported = ended.filter((s) => s.problems?.length);
 
   useEffect(() => {
     document.title = alerts ? `(${alerts}) ALERT · Shore cover` : "Shore cover";
@@ -235,6 +236,23 @@ export default function ShoreApp() {
             />
           ))}
 
+          {reported.length > 0 && (
+            <section className="rounded-2xl border-2 border-sea-amber p-3">
+              <h2 className="text-base font-black text-sea-amber">Problems reported today ({reported.length})</h2>
+              <ul className="mt-2 space-y-2 text-sm">
+                {reported.map((s) => (
+                  <li key={s.id}>
+                    <span className="font-bold">{s.boat_name}</span> · {s.cox_name}
+                    {s.ashore_checks_at ? ` · ${fmtClock(s.ashore_checks_at)}` : ""}
+                    <ul className="ml-4 list-disc text-sea-amber">
+                      {s.problems?.map((p) => <li key={p}>{p}</li>)}
+                    </ul>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           {ended.length > 0 && (
             <details className="rounded-2xl border border-line p-3">
               <summary className="cursor-pointer text-base font-bold text-neutral-300">
@@ -244,7 +262,12 @@ export default function ShoreApp() {
                 {ended.map((s) => (
                   <li key={s.id}>
                     {s.boat_name} · {s.cox_name} · back {s.ended_at ? fmtClock(s.ended_at) : "—"} (
-                    {ENDED_BY[s.ended_by ?? ""] ?? "—"})
+                    {ENDED_BY[s.ended_by ?? ""] ?? "—"}) ·{" "}
+                    {s.ashore_checks_at ? (
+                      <span className="text-sea-green">end checks ✓</span>
+                    ) : (
+                      <span className="text-sea-amber">end checks not done</span>
+                    )}
                   </li>
                 ))}
               </ul>

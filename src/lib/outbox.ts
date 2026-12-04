@@ -1,4 +1,4 @@
-import { StoreError, type EndRequest, type Store } from "./store";
+import { StoreError, type AshoreChecks, type EndRequest, type Store } from "./store";
 import type { Ping, Session } from "./types";
 
 /**
@@ -11,7 +11,8 @@ import type { Ping, Session } from "./types";
 export type OutboxItem =
   | { kind: "session"; session: Session }
   | { kind: "ping"; ping: Ping }
-  | { kind: "end"; end: EndRequest };
+  | { kind: "end"; end: EndRequest }
+  | { kind: "checks"; checks: AshoreChecks };
 
 export interface FlushResult {
   ok: boolean;
@@ -84,8 +85,10 @@ async function drain(store: Store): Promise<FlushResult> {
         sent = batch.length;
       } else if (head.kind === "session") {
         await store.upsertSession(head.session);
-      } else {
+      } else if (head.kind === "end") {
         await store.endSession(head.end);
+      } else {
+        await store.saveAshoreChecks(head.checks);
       }
       // Only ever appended to while we were away, so the first `sent` items are the ones just sent.
       save(load().slice(sent));

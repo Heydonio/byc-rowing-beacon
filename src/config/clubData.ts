@@ -66,5 +66,54 @@ export const BEACON = {
   lowBatteryPct: 25,
 };
 
+/**
+ * PRE-LAUNCH CHECKLIST — shown after LAUNCH BOAT; every item must be ticked before tracking starts.
+ * PLACEHOLDER wording: replace with the club's own safety procedure. Keep items short.
+ */
+export const LAUNCH_CHECKS: string[] = [
+  "Everyone is wearing a buoyancy aid or lifejacket",
+  "Cox has checked wind, tide and forecast",
+  "Bungs in; hull, oars and rowlocks checked",
+  "Rudder and steering secure",
+  "Safety kit aboard: bailer, throw line, first-aid kit",
+  "VHF radio charged, on, and set to Ch 16",
+  "Someone ashore knows your route and return time",
+  "Phone charged and waterproof pouch ready",
+];
+
+/** Extra pre-launch items for particular boats. The name must match BOATS exactly. */
+export const BOAT_EXTRA_CHECKS: Record<string, string[]> = {
+  "Safety RIB": [
+    "Kill cord attached to the helm",
+    "Fuel checked and engine tested",
+    "Tow line and spare kill cord aboard",
+  ],
+};
+
+export const launchChecksFor = (boat: string): string[] => [...LAUNCH_CHECKS, ...(BOAT_EXTRA_CHECKS[boat] ?? [])];
+
+/**
+ * END-OF-SESSION CHECKLIST — shown after BACK ASHORE. Shore cover already knows the
+ * boat is ashore by then, so a skipped checklist never leaves a boat "on the water".
+ */
+export const ASHORE_CHECKS: string[] = [
+  "Boat rinsed with fresh water",
+  "Bungs out; boat stored and secured",
+  "Oars, kit and buoyancy aids put away",
+  "VHF radio returned and on charge",
+];
+
+/** Tap-to-report problems at the end of a session (no typing). Shown to shore cover. */
+export const PROBLEM_OPTIONS: string[] = [
+  "Hull damage or leak",
+  "Oar or rowlock damaged",
+  "Seat, footplate or stretcher problem",
+  "Rudder or steering problem",
+  "Safety kit used or missing",
+  "Engine or fuel problem",
+  "Incident or near miss to report",
+  "Something else — will tell the boat officer",
+];
+
 export const EMERGENCY_TEXT =
   "Emergency on Water: Call 999 / Coastguard VHF Ch 16 — Barry Dock RNLI";

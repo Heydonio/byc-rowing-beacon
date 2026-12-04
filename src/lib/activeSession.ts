@@ -12,6 +12,8 @@ export interface ActiveBeacon {
   doneReason?: "rower" | "shore";
   endedAt?: string;
   distanceM: number;
+  /** End-of-session checklist has been saved (queued for shore). */
+  ashoreChecksSaved?: boolean;
 }
 
 const KEY = "byc.active";

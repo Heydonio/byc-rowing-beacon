@@ -1,4 +1,4 @@
-import { COXES } from "@/config/clubData";
+import { ASHORE_CHECKS, COXES, launchChecksFor } from "@/config/clubData";
 import { bearingDeg, METRES_PER_NM, pointAlongRoute } from "./geo";
 import type { Store } from "./store";
 import type { Ping, Session } from "./types";
@@ -114,6 +114,10 @@ export async function seedDemo(store: Store) {
       last_heading: null,
       last_battery_pct: null,
       last_ping_at: null,
+      launch_checks: launchChecksFor(d.boat.replace(" (demo)", "")),
+      ashore_checks: null,
+      problems: null,
+      ashore_checks_at: null,
     };
     await store.upsertSession(session);
     const pings: Ping[] = [];
@@ -123,6 +127,41 @@ export async function seedDemo(store: Store) {
     await store.insertPings(pings);
     state.boats.push(boat);
   }
+
+  // One boat already back, with its end checks and a reported problem, to show that part of the dashboard.
+  const back: DemoBoat = { id: uuid(), route: "east", knots: 4, launchedAt: now - 150 * 60_000, live: false, battery: 70 };
+  await store.upsertSession({
+    id: back.id,
+    boat_name: "Celtic Longboat 2 (demo)",
+    cox_name: COXES[2],
+    crew_count: 5,
+    planned_minutes: 120,
+    launched_at: new Date(back.launchedAt).toISOString(),
+    expected_return_at: new Date(back.launchedAt + 120 * 60_000).toISOString(),
+    status: "on_water",
+    ended_at: null,
+    ended_by: null,
+    last_lat: null,
+    last_lng: null,
+    last_speed_knots: null,
+    last_heading: null,
+    last_battery_pct: null,
+    last_ping_at: null,
+    launch_checks: launchChecksFor("Celtic Longboat 2"),
+    ashore_checks: null,
+    problems: null,
+    ashore_checks_at: null,
+  });
+  const landed = new Date(now - 35 * 60_000).toISOString();
+  await store.endSession({ id: back.id, status: "ashore", endedBy: "rower", endedAt: landed });
+  await store.saveAshoreChecks({
+    id: back.id,
+    ashore_checks: ASHORE_CHECKS,
+    problems: ["Oar or rowlock damaged"],
+    ashore_checks_at: new Date(now - 30 * 60_000).toISOString(),
+  });
+  state.boats.push(back);
+
   localStorage.setItem(KEY, JSON.stringify(state));
 }
 

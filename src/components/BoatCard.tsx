@@ -96,6 +96,12 @@ export default function BoatCard({
             {s.last_ping_at ? `Last ping ${fmtAgo(now - Date.parse(s.last_ping_at))}` : "No GPS position received yet"}
           </dd>
         </div>
+        <div className="col-span-2">
+          <dt className="text-xs text-neutral-500">Pre-launch checks</dt>
+          <dd className={`font-semibold ${s.launch_checks?.length ? "text-sea-green" : "text-neutral-400"}`}>
+            {s.launch_checks?.length ? `✓ All ${s.launch_checks.length} ticked before launch` : "Not recorded"}
+          </dd>
+        </div>
         {hasFix && (
           <div className="col-span-2">
             <dt className="text-xs text-neutral-500">Last position (for the Coastguard)</dt>

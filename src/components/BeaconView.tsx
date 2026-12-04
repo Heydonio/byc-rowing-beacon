@@ -9,6 +9,7 @@ import { enqueue, flushOutbox, pendingCount, pendingPingCount } from "@/lib/outb
 import type { Store } from "@/lib/store";
 import { fmtClock, fmtDuration, fmtElapsed } from "@/lib/time";
 import { uuid } from "@/lib/uuid";
+import AshoreChecklist from "./AshoreChecklist";
 
 type WakeState = "pending" | "on" | "off" | "unsupported";
 type SyncState = "connecting" | "connected" | "buffering" | "error";
@@ -51,6 +52,7 @@ export default function BeaconView({
     () => ({ state: "connecting", pings: pendingPingCount(), all: pendingCount() }),
   );
   const [confirming, setConfirming] = useState(false);
+  const [skipArmed, setSkipArmed] = useState(false);
 
   const beaconRef = useRef(initial);
   const fixRef = useRef<LiveFix | null>(null);
@@ -129,6 +131,24 @@ export default function BeaconView({
     update({ phase: "done", doneReason: "rower", endedAt });
     void runSync();
   }, [queuePing, update, runSync]);
+
+  const saveAshoreChecks = useCallback(
+    (checks: string[], problems: string[]) => {
+      enqueue({
+        kind: "checks",
+        checks: {
+          id: beaconRef.current.session.id,
+          ashore_checks: checks,
+          problems,
+          ashore_checks_at: new Date().toISOString(),
+        },
+      });
+      update({ ashoreChecksSaved: true });
+      window.scrollTo(0, 0);
+      void runSync();
+    },
+    [update, runSync],
+  );
 
   const stopRef = useRef(stopByCutoff);
   useEffect(() => {
@@ -277,6 +297,12 @@ export default function BeaconView({
     return () => bat?.removeEventListener("levelchange", read);
   }, []);
 
+  useEffect(() => {
+    if (!skipArmed) return;
+    const t = setTimeout(() => setSkipArmed(false), 5_000);
+    return () => clearTimeout(t);
+  }, [skipArmed]);
+
   // Cancel the "are you ashore?" question if nobody answers it.
   useEffect(() => {
     if (!confirming) return;
@@ -328,16 +354,35 @@ export default function BeaconView({
         </dl>
         <p className={`rounded-2xl border-2 p-4 text-xl font-bold ${stillSending ? "border-sea-amber text-sea-amber" : "border-sea-green text-sea-green"}`}>
           {stillSending
-            ? "Still sending your sign-off to shore. Keep this page open until this turns green."
-            : "Shore has your sign-off. Tracking is off."}
+            ? "Still sending to shore. Keep this page open until this turns green."
+            : beacon.ashoreChecksSaved
+              ? "Shore has your sign-off and checks. Tracking is off."
+              : "Shore has your sign-off. Tracking is off."}
         </p>
-        <button
-          type="button"
-          onClick={onFinished}
-          className="mt-auto min-h-[88px] w-full rounded-2xl border-2 border-white text-3xl font-black"
-        >
-          FINISH
-        </button>
+
+        {beacon.ashoreChecksSaved ? (
+          <>
+            <p className="text-xl font-bold text-sea-green">End-of-session checks saved.</p>
+            <button
+              type="button"
+              onClick={onFinished}
+              className="mt-auto min-h-[88px] w-full rounded-2xl border-2 border-white text-3xl font-black"
+            >
+              FINISH
+            </button>
+          </>
+        ) : (
+          <>
+            <AshoreChecklist onSave={saveAshoreChecks} />
+            <button
+              type="button"
+              onClick={() => (skipArmed ? onFinished() : setSkipArmed(true))}
+              className="min-h-[64px] w-full rounded-2xl border-2 border-neutral-600 text-lg font-bold text-neutral-300"
+            >
+              {skipArmed ? "Tap again to finish without checks" : "Finish without checks"}
+            </button>
+          </>
+        )}
       </main>
     );
   }

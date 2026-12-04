@@ -20,6 +20,12 @@ export interface Session {
   last_heading: number | null;
   last_battery_pct: number | null;
   last_ping_at: string | null;
+  /** Pre-launch items ticked before tracking started. */
+  launch_checks: string[] | null;
+  /** End-of-session items ticked after landing, and any problems reported. */
+  ashore_checks: string[] | null;
+  problems: string[] | null;
+  ashore_checks_at: string | null;
 }
 
 /** One GPS heartbeat. Mirrors the `gps_pings` table. */
